@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,6 +7,7 @@ import {
   Download,
   Sparkles,
   Send,
+  X,
   XCircle,
   Lock,
   BookOpen,
@@ -149,7 +150,9 @@ export default function TopicLearnPage() {
   const [sidebarOpen, setSidebarOpen] = useState(
     () => (typeof window !== "undefined" ? window.innerWidth >= 1024 : true)
   );
+  const [chapterFilter, setChapterFilter] = useState<"ALL" | "UNLOCKED">("ALL");
   const [topicSearch, setTopicSearch] = useState("");
+  const activeTopicRef = useRef<HTMLAnchorElement | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   const [solutionText, setSolutionText] = useState("");
@@ -402,9 +405,20 @@ export default function TopicLearnPage() {
 
   const filteredTopics = useMemo(() => {
     const q = topicSearch.trim().toLowerCase();
-    if (!q) return allTopics;
-    return allTopics.filter((t) => t.title.toLowerCase().includes(q));
-  }, [allTopics, topicSearch]);
+    return allTopics.filter((t) => {
+      if (chapterFilter === "UNLOCKED" && !t.unlocked) return false;
+      if (q && !t.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [allTopics, chapterFilter, topicSearch]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const t = window.setTimeout(() => {
+      activeTopicRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, [sidebarOpen, topicId, chapterFilter]);
 
   if (loading) {
     return (
@@ -436,13 +450,156 @@ export default function TopicLearnPage() {
   const concepts: string[] = lesson ? JSON.parse(lesson.importantConcepts || "[]") : [];
 
   const currentIdx = allTopics.findIndex((t) => t.topicId === topic.id);
+  const prevTopic = currentIdx > 0 ? allTopics[currentIdx - 1] : null;
   const nextTopic = currentIdx >= 0 ? allTopics[currentIdx + 1] : null;
   const currentMod = progression.modules.find((m: any) => m.moduleId === topic.moduleId);
+  const unlockedCount = allTopics.filter((t) => t.unlocked).length;
 
   // Split multi-block code examples if separated by ---BLOCK---
   const syntaxBlocks: string[] = lesson?.codeExamples
     ? lesson.codeExamples.split(/\n---BLOCK---\n/g).filter((s: string) => s.trim())
     : [];
+
+  const sidebarContent = (
+    <>
+      <div className="p-4 border-b border-slate-100 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
+            <BookOpen className="w-4 h-4 text-blue-600" />
+            CHAPTERS ({allTopics.length})
+          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
+              {progression.progressPercent}% Done
+            </span>
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              aria-label="Close chapters menu"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div
+            className="h-full bg-blue-600 rounded-full transition-all"
+            style={{ width: `${progression.progressPercent}%` }}
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setChapterFilter("ALL")}
+            className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+              chapterFilter === "ALL"
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            All ({allTopics.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setChapterFilter("UNLOCKED")}
+            className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+              chapterFilter === "UNLOCKED"
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            Unlocked ({unlockedCount})
+          </button>
+        </div>
+
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={topicSearch}
+            onChange={(e) => setTopicSearch(e.target.value)}
+            placeholder="Search chapters..."
+            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-3 space-y-1">
+        {filteredTopics.map((t: any) => {
+          const isCurrent = t.topicId === topic.id;
+          return t.unlocked ? (
+            <Link
+              key={t.topicId}
+              ref={isCurrent ? activeTopicRef : undefined}
+              to={`/learn/${courseSlug}/${t.topicId}`}
+              onClick={() => {
+                if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                  setSidebarOpen(false);
+                }
+              }}
+              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition ${
+                isCurrent
+                  ? "bg-blue-50 text-blue-700 font-bold ring-1 ring-blue-200"
+                  : "text-slate-700 hover:bg-slate-50 font-medium"
+              }`}
+            >
+              {t.topicCompleted ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <span
+                  className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                    isCurrent ? "border-blue-600 bg-blue-600/10" : "border-slate-300"
+                  }`}
+                />
+              )}
+              <span className="truncate">
+                {t.globalIndex}. {t.title}
+              </span>
+            </Link>
+          ) : (
+            <div
+              key={t.topicId}
+              className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-slate-400"
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                {t.globalIndex}. {t.title}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Bottom Assessment CTA inside Sidebar */}
+      <div className="p-4 border-t border-slate-100 bg-white">
+        {progression.finalExamUnlocked && progression.finalExamId ? (
+          <button
+            onClick={() => startFinalExam(progression.finalExamId)}
+            className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          >
+            <Award className="w-4 h-4" />
+            Take Final Quiz (100 Q)
+          </button>
+        ) : currentMod?.examUnlocked && currentMod?.moduleExamId ? (
+          <button
+            onClick={() => startModuleExam(currentMod.moduleExamId)}
+            className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+          >
+            <Award className="w-4 h-4" />
+            Take Module Exam (50 Q)
+          </button>
+        ) : (
+          <div className="w-full py-2.5 px-3 rounded-xl bg-rose-400/90 text-white text-xs font-bold inline-flex items-center justify-center gap-2 opacity-85">
+            <Award className="w-4 h-4" />
+            Complete Topics for Exam
+          </div>
+        )}
+      </div>
+    </>
+  );
 
   return (
     <div className="bg-slate-50 min-h-[calc(100vh-65px)] flex flex-col">
@@ -457,7 +614,9 @@ export default function TopicLearnPage() {
               title="Toggle Chapters"
             >
               <PanelLeft className="w-4 h-4" />
-              <span className="lg:hidden">Chapters</span>
+              <span className="lg:hidden">
+                Chapters ({currentIdx + 1}/{allTopics.length})
+              </span>
             </button>
 
             <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 truncate">
@@ -513,114 +672,28 @@ export default function TopicLearnPage() {
 
       {/* Main Split Workspace: Left Curriculum Sidebar + Right Document Lesson Reader */}
       <div className="max-w-[1440px] w-full mx-auto flex-1 flex flex-col lg:flex-row">
-        {/* LEFT SIDEBAR: CURRICULUM */}
+        {/* DESKTOP LEFT SIDEBAR */}
         {sidebarOpen && (
-          <aside className="w-full lg:w-72 xl:w-80 max-h-[65vh] lg:max-h-none bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 lg:sticky lg:top-[117px] lg:h-[calc(100vh-117px)]">
-            <div className="p-4 border-b border-slate-100 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                  <BookOpen className="w-4 h-4 text-blue-600" />
-                  CHAPTERS ({allTopics.length})
-                </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold">
-                  {progression.progressPercent}% Done
-                </span>
-              </div>
-
-              <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                <div
-                  className="h-full bg-blue-600 rounded-full transition-all"
-                  style={{ width: `${progression.progressPercent}%` }}
-                />
-              </div>
-
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={topicSearch}
-                  onChange={(e) => setTopicSearch(e.target.value)}
-                  placeholder="Search chapters..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-1">
-              {filteredTopics.map((t: any) => {
-                const isCurrent = t.topicId === topic.id;
-                return t.unlocked ? (
-                  <Link
-                    key={t.topicId}
-                    to={`/learn/${courseSlug}/${t.topicId}`}
-                    onClick={() => {
-                      if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                        setSidebarOpen(false);
-                      }
-                    }}
-                    className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs transition ${
-                      isCurrent
-                        ? "bg-blue-50 text-blue-700 font-bold"
-                        : "text-slate-700 hover:bg-slate-50 font-medium"
-                    }`}
-                  >
-                    {t.topicCompleted ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    ) : (
-                      <span
-                        className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                          isCurrent ? "border-blue-600 bg-blue-600/10" : "border-slate-300"
-                        }`}
-                      />
-                    )}
-                    <span className="truncate">
-                      {t.globalIndex}. {t.title}
-                    </span>
-                  </Link>
-                ) : (
-                  <div
-                    key={t.topicId}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-slate-400"
-                  >
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">
-                      {t.globalIndex}. {t.title}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Bottom Assessment CTA inside Sidebar */}
-            <div className="p-4 border-t border-slate-100 bg-white">
-              {progression.finalExamUnlocked && progression.finalExamId ? (
-                <button
-                  onClick={() => startFinalExam(progression.finalExamId)}
-                  className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-                >
-                  <Award className="w-4 h-4" />
-                  Take Final Quiz (100 Q)
-                </button>
-              ) : currentMod?.examUnlocked && currentMod?.moduleExamId ? (
-                <button
-                  onClick={() => startModuleExam(currentMod.moduleExamId)}
-                  className="w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-                >
-                  <Award className="w-4 h-4" />
-                  Take Module Exam (50 Q)
-                </button>
-              ) : (
-                <div className="w-full py-2.5 px-3 rounded-xl bg-rose-400/90 text-white text-xs font-bold inline-flex items-center justify-center gap-2 opacity-85">
-                  <Award className="w-4 h-4" />
-                  Complete Topics for Exam
-                </div>
-              )}
-            </div>
+          <aside className="hidden lg:flex lg:w-72 xl:w-80 bg-white border-r border-slate-200 flex-col shrink-0 lg:sticky lg:top-[117px] lg:h-[calc(100vh-117px)]">
+            {sidebarContent}
           </aside>
         )}
 
+        {/* MOBILE SLIDE-OVER CHAPTERS DRAWER (Does not push lesson off-screen) */}
+        {sidebarOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 flex">
+            <div
+              className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
+              onClick={() => setSidebarOpen(false)}
+            />
+            <aside className="relative z-10 w-[88vw] max-w-sm bg-white h-full flex flex-col shadow-2xl">
+              {sidebarContent}
+            </aside>
+          </div>
+        )}
+
         {/* RIGHT MAIN AREA: CLEAN LESSON READER (NO VIDEO PLAYER) */}
-        <main className="flex-1 p-4 sm:p-8 lg:p-10 overflow-y-auto">
+        <main className="flex-1 p-4 sm:p-8 lg:p-10 pb-24 lg:pb-10 overflow-y-auto">
           <div className="max-w-4xl mx-auto space-y-6">
             {/* Lesson Eyebrow & Header */}
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
@@ -1016,6 +1089,64 @@ export default function TopicLearnPage() {
             )}
           </div>
         </main>
+      </div>
+
+      {/* MOBILE STICKY BOTTOM QUICK-ACCESS BAR */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2.5 flex items-center justify-between gap-2 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {prevTopic && prevTopic.unlocked && (
+            <Link
+              to={`/learn/${courseSlug}/${prevTopic.topicId}`}
+              className="p-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 shrink-0"
+              aria-label="Previous chapter"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer truncate"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+            <span className="truncate">
+              Ch {currentIdx + 1}/{allTopics.length}
+            </span>
+          </button>
+        </div>
+
+        {TEMP_VERIFY_BYPASS ? (
+          <button
+            type="button"
+            disabled={markingRead}
+            onClick={handleMarkAsReadAndNext}
+            className="px-4 py-2 rounded-full bg-[#0f8a5f] hover:bg-[#0c744f] disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {markingRead
+              ? "Completing..."
+              : nextTopic
+              ? "Mark as Read"
+              : "Finish & Claim →"}
+          </button>
+        ) : nextTopic && nextTopic.unlocked ? (
+          <Link
+            to={`/learn/${courseSlug}/${nextTopic.topicId}`}
+            className="px-4 py-2 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm shrink-0"
+          >
+            Next Lesson
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => updateProgress({ lessonCompleted: true })}
+            className="px-4 py-2 rounded-full bg-[#0f8a5f] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+          >
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            {topicState?.lessonCompleted ? "Done" : "Mark Done"}
+          </button>
+        )}
       </div>
     </div>
   );
