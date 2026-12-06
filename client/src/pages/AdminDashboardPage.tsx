@@ -667,7 +667,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f6f8fb] text-slate-900 flex">
+    <div className="min-h-screen bg-[#f6f8fb] text-slate-900 flex overflow-x-clip">
       {/* LEFT FIXED VINIXADMIN SIDEBAR */}
       <aside className="hidden lg:flex flex-col justify-between w-64 bg-white border-r border-slate-200/90 sticky top-0 h-screen shrink-0">
         <div className="p-4 space-y-6 overflow-y-auto">
@@ -792,7 +792,7 @@ export default function AdminDashboardPage() {
       </aside>
 
       {/* RIGHT WORKSPACE */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="w-full flex-1 min-w-0 flex flex-col">
         {/* TOP ADMIN BAR */}
         <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-7 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 max-w-xl">

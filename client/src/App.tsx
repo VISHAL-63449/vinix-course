@@ -58,7 +58,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased overflow-x-clip">
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 w-full min-w-0">
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/courses" element={<CoursesPage />} />

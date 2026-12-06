@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { assetUrl, fetchJson, setAuthToken } from "@/lib/api";
 import { UpiCertificateClaimCard } from "@/components/UpiCertificateClaimCard";
@@ -69,6 +69,7 @@ export default function StudentDashboardPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const rightPaneRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
 
   const activeTab = searchParams.get("tab") || "overview";
@@ -166,6 +167,7 @@ export default function StudentDashboardPage() {
     } else {
       setSearchParams({ tab });
     }
+    rightPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -278,16 +280,15 @@ export default function StudentDashboardPage() {
   };
 
   return (
-    <div className="bg-slate-50/80 min-h-[calc(100vh-65px)]">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col lg:flex-row gap-5 sm:gap-6 items-start">
-        {/* LEFT STUDENT SIDEBAR */}
+    <div className="bg-slate-50/80 min-h-[calc(100vh-61px)] lg:h-[calc(100vh-61px)] lg:overflow-hidden overflow-x-clip">
+      <div className="w-full h-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 flex flex-col lg:flex-row gap-5 sm:gap-6">
+        {/* LEFT STUDENT SIDEBAR (Fixed on Laptop) */}
         <aside
-          className={`hidden lg:flex flex-col justify-between bg-white rounded-3xl border border-slate-200/90 shadow-xs sticky top-20 transition-all duration-200 shrink-0 overflow-hidden ${
-            sidebarCollapsed ? "w-20 p-3" : "w-64 p-4"
+          className={`hidden lg:flex flex-col justify-between bg-white rounded-3xl border border-slate-200/90 shadow-xs my-5 transition-all duration-200 shrink-0 overflow-y-auto no-scrollbar ${
+            sidebarCollapsed ? "w-20 p-3" : "w-64 p-3.5 2xl:p-4"
           }`}
-          style={{ minHeight: "calc(100vh - 6.5rem)" }}
         >
-          <div className="space-y-5">
+          <div className="space-y-3.5 2xl:space-y-5">
             {/* Sidebar User Mini Card */}
             <div
               className={`rounded-2xl border border-slate-100 bg-slate-50/70 p-3 ${
@@ -550,10 +551,13 @@ export default function StudentDashboardPage() {
           </div>
         </aside>
 
-        {/* RIGHT MAIN WORKSPACE */}
-        <div className="flex-1 min-w-0 space-y-6">
+        {/* RIGHT MAIN WORKSPACE (Scrollable on Laptop) */}
+        <div
+          ref={rightPaneRef}
+          className="w-full flex-1 min-w-0 py-4 sm:py-6 lg:h-full lg:overflow-y-auto lg:pr-1 space-y-5 sm:space-y-6"
+        >
           {/* Mobile Tab Bar */}
-          <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <div className="lg:hidden flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 max-w-full">
             {[
               { id: "overview", label: "Dashboard" },
               { id: "courses", label: `My Courses (${enrolledCourses.length})` },
@@ -578,19 +582,19 @@ export default function StudentDashboardPage() {
 
           {/* 1. Welcome Hero Banner (Always Shown on Overview & Courses) */}
           {(activeTab === "overview" || activeTab === "courses") && (
-            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#120b10] via-[#1c0f15] to-[#340d17] text-white p-6 sm:p-7 shadow-xl">
+            <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#120b10] via-[#1c0f15] to-[#340d17] text-white p-4 sm:p-7 shadow-xl w-full">
               <div className="pointer-events-none absolute -right-12 -top-12 w-56 h-56 rounded-full bg-red-600/15 blur-2xl" />
-              <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-                <div className="flex items-center gap-4">
+              <div className="relative flex flex-col xl:flex-row xl:items-center justify-between gap-4 sm:gap-6">
+                <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
                   <div className="relative shrink-0">
-                    <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center text-xl font-black tracking-tight shadow-lg shadow-red-600/30">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-red-500 to-rose-600 flex items-center justify-center text-lg sm:text-xl font-black tracking-tight shadow-lg shadow-red-600/30">
                       {getInitials(user.name)}
                     </div>
                     <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-[#120b10]" />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-600 text-[10px] font-extrabold uppercase tracking-wider">
                         <Sparkles className="w-3 h-3" />
                         Welcome Student
@@ -677,7 +681,7 @@ export default function StudentDashboardPage() {
                 </div>
 
                 {/* Animated SVG Progress Ring */}
-                <div className="flex xl:flex-col items-center gap-3 xl:gap-1.5 shrink-0">
+                <div className="flex xl:flex-col items-center justify-between sm:justify-start gap-3 xl:gap-1.5 shrink-0 pt-1 xl:pt-0">
                   <div className="relative w-16 h-16 flex items-center justify-center">
                     <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
                       <circle
@@ -847,46 +851,46 @@ export default function StudentDashboardPage() {
               </section>
 
               {/* 3. Community & Instagram Dual Banners */}
-              <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white px-6 py-4 shadow-md shadow-red-600/15 flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
-                      <MessageCircle className="w-6 h-6" />
+              <section className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
+                <div className="rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white px-4 sm:px-6 py-4 shadow-md shadow-red-600/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                    <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                      <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="text-sm sm:text-base font-extrabold truncate">
+                      <h2 className="text-sm sm:text-base font-extrabold leading-snug">
                         Join Our Learning Community
                       </h2>
-                      <p className="text-xs text-rose-100 truncate">
+                      <p className="text-xs text-rose-100 leading-snug">
                         Get course updates, exam notices and support
                       </p>
                     </div>
                   </div>
                   <Link
                     to="/contact"
-                    className="px-4 py-2 rounded-full bg-white hover:bg-rose-50 text-red-700 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 shadow-xs transition"
+                    className="self-start sm:self-center px-4 py-2 rounded-full bg-white hover:bg-rose-50 text-red-700 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 shadow-xs transition"
                   >
                     Join Now <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
 
-                <div className="rounded-2xl bg-gradient-to-r from-white via-white to-rose-50/80 border border-slate-200/90 px-6 py-4 shadow-xs flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
-                      <Instagram className="w-6 h-6" />
+                <div className="rounded-2xl bg-gradient-to-r from-white via-white to-rose-50/80 border border-slate-200/90 px-4 sm:px-6 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+                  <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                    <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                      <Instagram className="w-5 h-5 sm:w-6 sm:h-6" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                      <h2 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
                         Follow Us on Instagram
                       </h2>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className="text-xs text-slate-500 leading-snug">
                         Stay connected for syntax cheat sheets &amp; latest updates
                       </p>
                     </div>
                   </div>
                   <Link
                     to="/contact"
-                    className="px-4 py-2 rounded-full bg-white hover:bg-rose-50 border border-red-200 text-red-600 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition"
+                    className="self-start sm:self-center px-4 py-2 rounded-full bg-white hover:bg-rose-50 border border-red-200 text-red-600 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 transition"
                   >
                     Follow <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -895,7 +899,7 @@ export default function StudentDashboardPage() {
 
               {/* 4. Dynamic Live Status / Verified Credential Callout Strip */}
               <section
-                className={`rounded-2xl border px-5 py-4 flex flex-wrap items-center justify-between gap-4 shadow-xs ${
+                className={`rounded-2xl border px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 shadow-xs ${
                   hasCert
                     ? "bg-gradient-to-r from-rose-50/70 via-white to-rose-50 border-emerald-200"
                     : "bg-gradient-to-r from-white via-rose-50/40 to-white border-slate-200/90"
@@ -963,67 +967,67 @@ export default function StudentDashboardPage() {
               </section>
 
               {/* 5. Live Student Analytics KPI Strip */}
-              <section className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-red-500 p-4 sm:p-5 shadow-2xs flex items-center gap-3.5">
-                  <span className="w-11 h-11 rounded-xl bg-rose-50 text-red-600 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5" />
+              <section className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-red-500 p-3.5 sm:p-5 shadow-2xs flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                  <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-rose-50 text-red-600 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
                   </span>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="min-w-0">
+                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">
                       Enrolled Courses
                     </p>
-                    <p className="text-xl font-black text-slate-900">{enrolledCourses.length}</p>
-                    <p className="text-[11px] text-slate-500">{completedCoursesCount} completed</p>
+                    <p className="text-lg sm:text-xl font-black text-slate-900">{enrolledCourses.length}</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">{completedCoursesCount} completed</p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-indigo-500 p-4 sm:p-5 shadow-2xs flex items-center gap-3.5">
-                  <span className="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                    <Target className="w-5 h-5" />
+                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-indigo-500 p-3.5 sm:p-5 shadow-2xs flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                  <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <Target className="w-4 h-4 sm:w-5 sm:h-5" />
                   </span>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Chapters Completed
+                  <div className="min-w-0">
+                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                      Chapters Done
                     </p>
-                    <p className="text-xl font-black text-slate-900">
+                    <p className="text-lg sm:text-xl font-black text-slate-900">
                       {totalTopicsCompleted}
-                      <span className="text-sm font-bold text-slate-400">
+                      <span className="text-xs sm:text-sm font-bold text-slate-400">
                         /{totalTopicsAssigned}
                       </span>
                     </p>
-                    <p className="text-[11px] text-slate-500">
-                      {overallPercent}% average mastery
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                      {overallPercent}% mastery
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-emerald-500 p-4 sm:p-5 shadow-2xs flex items-center gap-3.5">
-                  <span className="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                    <BarChart3 className="w-5 h-5" />
+                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-emerald-500 p-3.5 sm:p-5 shadow-2xs flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                  <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
                   </span>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Quiz Performance
+                  <div className="min-w-0">
+                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">
+                      Quiz Score
                     </p>
-                    <p className="text-xl font-black text-slate-900">
+                    <p className="text-lg sm:text-xl font-black text-slate-900">
                       {quizAvgPercent !== null ? `${quizAvgPercent}%` : "—"}
                     </p>
-                    <p className="text-[11px] text-slate-500">
-                      {quizResults.length} quizzes taken
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">
+                      {quizResults.length} taken
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-amber-500 p-4 sm:p-5 shadow-2xs flex items-center gap-3.5">
-                  <span className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-                    <GraduationCap className="w-5 h-5" />
+                <div className="rounded-2xl bg-white border border-slate-200/90 border-t-[3px] border-t-amber-500 p-3.5 sm:p-5 shadow-2xs flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+                  <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
                   </span>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="min-w-0">
+                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">
                       Certificates
                     </p>
-                    <p className="text-xl font-black text-slate-900">{certificates.length}</p>
-                    <p className="text-[11px] text-slate-500">MSME verified IDs</p>
+                    <p className="text-lg sm:text-xl font-black text-slate-900">{certificates.length}</p>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 truncate">MSME verified</p>
                   </div>
                 </div>
               </section>
