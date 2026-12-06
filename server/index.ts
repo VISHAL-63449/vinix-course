@@ -69,6 +69,11 @@ app.use(cookieParser());
 app.use("/uploads", express.static(path.join(process.cwd(), "public", "uploads"), { maxAge: "1d" }));
 app.use("/images", express.static(path.join(process.cwd(), "public", "images"), { maxAge: "1d" }));
 
+// Health check endpoint before DB guard
+app.get("/api/health", (_req: Request, res: Response) => {
+  res.json({ ok: true, dbConfigured: Boolean(process.env.DATABASE_URL) });
+});
+
 // Ensure DATABASE_URL is present before Prisma queries on serverless deployments
 app.use("/api", (_req: Request, res: Response, next: NextFunction) => {
   if (!process.env.DATABASE_URL) {

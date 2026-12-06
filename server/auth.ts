@@ -71,11 +71,13 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
 
 export async function setSessionCookie(res: Response, payload: SessionPayload): Promise<string> {
   const token = await createSessionToken(payload);
-  const crossOriginHttps = process.env.COOKIE_SECURE === "true" || Boolean(process.env.VERCEL);
+  const proto = String((res as any).req?.headers?.["x-forwarded-proto"] || "");
+  const isHttps =
+    process.env.COOKIE_SECURE === "true" || proto.includes("https") || Boolean((res as any).req?.secure);
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: crossOriginHttps ? "none" : "lax",
-    secure: crossOriginHttps,
+    sameSite: isHttps ? "none" : "lax",
+    secure: isHttps,
     path: "/",
     maxAge: 1000 * 60 * 60 * 24 * 7,
   });
@@ -83,11 +85,13 @@ export async function setSessionCookie(res: Response, payload: SessionPayload): 
 }
 
 export function clearSessionCookie(res: Response) {
-  const crossOriginHttps = process.env.COOKIE_SECURE === "true" || Boolean(process.env.VERCEL);
+  const proto = String((res as any).req?.headers?.["x-forwarded-proto"] || "");
+  const isHttps =
+    process.env.COOKIE_SECURE === "true" || proto.includes("https") || Boolean((res as any).req?.secure);
   res.clearCookie(COOKIE_NAME, {
     path: "/",
-    sameSite: crossOriginHttps ? "none" : "lax",
-    secure: crossOriginHttps,
+    sameSite: isHttps ? "none" : "lax",
+    secure: isHttps,
   });
 }
 
