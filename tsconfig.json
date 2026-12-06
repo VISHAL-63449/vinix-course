@@ -17,6 +17,6 @@
       "@/*": ["./client/src/*"]
     }
   },
-  "include": ["client/**/*.ts", "client/**/*.tsx", "server/**/*.ts", "api/**/*.ts", "src/lib/**/*.ts", "prisma/**/*.ts"],
+  "include": ["client/**/*.ts", "client/**/*.tsx", "server/**/*.ts", "src/lib/**/*.ts", "prisma/**/*.ts"],
   "exclude": ["node_modules", "dist", ".next"]
 }
