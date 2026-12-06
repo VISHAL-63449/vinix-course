@@ -89,19 +89,19 @@ export function registerAdminCacheInvalidator(fn: () => void) {
   adminCacheInvalidator = fn;
 }
 
-export async function withDbRetry<T>(fn: () => Promise<T>, retries = 1): Promise<T> {
+export async function withDbRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
   try {
     return await fn();
   } catch (err: any) {
     const msg = String(err?.message || err?.code || "");
     const isTransient =
       retries > 0 &&
-      /P1001|P1017|ECONNRESET|ETIMEDOUT|ECONNREFUSED|Connection terminated|Can't reach database/i.test(
+      /P1001|P1017|ECONNRESET|ETIMEDOUT|ECONNREFUSED|Connection terminated|Can't reach database|too many clients|too many database connections|remaining connection slots/i.test(
         msg
       );
     if (!isTransient) throw err;
-    await new Promise((r) => setTimeout(r, 150));
-    return fn();
+    await new Promise((r) => setTimeout(r, 250 * (3 - retries)));
+    return withDbRetry(fn, retries - 1);
   }
 }
 
