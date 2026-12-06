@@ -1,5 +1,13 @@
 import { PrismaClient } from "@prisma/client";
 
+if (!process.env.VERCEL && !process.env.DATABASE_URL) {
+  try {
+    (process as any).loadEnvFile?.();
+  } catch {
+    // Ignore when .env is absent
+  }
+}
+
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };

@@ -1,13 +1,12 @@
-import { SignJWT, jwtVerify } from "jose";
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import type { Request, Response } from "express";
 import { prisma } from "../src/lib/prisma";
 
 const COOKIE_NAME = "vinix_session";
 
-function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "vinix-tech-lms-super-secret-jwt-key-2026-prod";
-  return new TextEncoder().encode(secret);
+function getJwtSecret(): string {
+  return process.env.JWT_SECRET || "vinix-tech-lms-super-secret-jwt-key-2026-prod";
 }
 
 export interface SessionPayload {
@@ -27,16 +26,36 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export async function createSessionToken(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime("7d")
-    .sign(getJwtSecret());
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const nowSec = Math.floor(Date.now() / 1000);
+  const body = Buffer.from(
+    JSON.stringify({ ...payload, iat: nowSec, exp: nowSec + 60 * 60 * 24 * 7 })
+  ).toString("base64url");
+  const sig = crypto
+    .createHmac("sha256", getJwtSecret())
+    .update(`${header}.${body}`)
+    .digest("base64url");
+  return `${header}.${body}.${sig}`;
 }
 
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, getJwtSecret());
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const [header, body, sig] = parts;
+    const expectedSig = crypto
+      .createHmac("sha256", getJwtSecret())
+      .update(`${header}.${body}`)
+      .digest("base64url");
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return null;
+    }
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8"));
+    if (typeof payload.exp === "number" && payload.exp <= Math.floor(Date.now() / 1000)) {
+      return null;
+    }
     if (!payload.userId || !payload.email || !payload.role) return null;
     return {
       userId: String(payload.userId),

@@ -1,4 +1,10 @@
-import "dotenv/config";
+if (!process.env.VERCEL && !process.env.DATABASE_URL) {
+  try {
+    (process as any).loadEnvFile?.();
+  } catch {
+    // Ignore when .env is absent
+  }
+}
 import express, { type NextFunction, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
@@ -63,6 +69,16 @@ app.use(cookieParser());
 app.use("/uploads", express.static(path.join(process.cwd(), "public", "uploads"), { maxAge: "1d" }));
 app.use("/images", express.static(path.join(process.cwd(), "public", "images"), { maxAge: "1d" }));
 
+// Ensure DATABASE_URL is present before Prisma queries on serverless deployments
+app.use("/api", (_req: Request, res: Response, next: NextFunction) => {
+  if (!process.env.DATABASE_URL) {
+    return res.status(500).json({
+      error: "Database is not configured. Add DATABASE_URL in Vercel Project Settings -> Environment Variables.",
+    });
+  }
+  next();
+});
+
 // API Routes
 app.use("/api", publicStudentRouter);
 app.use("/api/admin", adminRouter);
@@ -76,9 +92,9 @@ app.use("/api", (err: unknown, _req: Request, res: Response, _next: NextFunction
   }
 });
 
-// Serve built Vite React SPA in production if dist/ exists
+// Serve built Vite React SPA in non-serverless production if dist/ exists
 const distDir = path.join(process.cwd(), "dist");
-if (fs.existsSync(distDir)) {
+if (!process.env.VERCEL && fs.existsSync(distDir)) {
   app.use(
     "/assets",
     express.static(path.join(distDir, "assets"), { maxAge: "7d", immutable: true })
