@@ -15,7 +15,7 @@ import {
   FileText,
   Award,
 } from "lucide-react";
-import { fetchJson } from "@/lib/api";
+import { assetUrl, fetchJson } from "@/lib/api";
 
 interface CourseItem {
   id: string;
@@ -46,6 +46,24 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 const COURSES_CACHE_KEY = "vinix_courses_cache_v2";
+
+// Static fallback catalog when deployed on static-only hosts (e.g., GitHub Pages without API backend)
+const STATIC_COURSES_FALLBACK: CourseItem[] = [
+  { id: "html", slug: "html", title: "HTML5 Complete Mastery", description: "Semantic web structure, forms, accessibility, SEO tags, media APIs, and responsive architecture.", thumbnail: "/images/courses/html.png", category: "Web Frontend", level: "Beginner to Advanced", moduleCount: 3, topicCount: 60, enrolledCount: 0, enrollmentStatus: null },
+  { id: "css", slug: "css", title: "CSS3 & Modern Layout Engineering", description: "Flexbox, CSS Grid, responsive breakpoints, animations, custom properties, and UI polish.", thumbnail: "/images/courses/css.png", category: "Web Frontend", level: "Beginner to Advanced", moduleCount: 3, topicCount: 60, enrolledCount: 0, enrollmentStatus: null },
+  { id: "javascript", slug: "javascript", title: "JavaScript ES6+ Deep Track", description: "DOM manipulation, async/await, promises, closures, prototypes, modules, and clean engineering.", thumbnail: "/images/courses/javascript.png", category: "Programming & Web", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+  { id: "react", slug: "react", title: "React.js Frontend Architecture", description: "Hooks, component state, routing, performance patterns, forms, and production SPAs.", thumbnail: "/images/courses/react.png", category: "Web Frontend", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+  { id: "python", slug: "python", title: "Python Programming & Automation", description: "Core syntax, data structures, OOP, file workflows, scripting, and backend foundations.", thumbnail: "/images/courses/python.png", category: "Programming & AI", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+  { id: "java", slug: "java", title: "Java Core & Object-Oriented Engineering", description: "JVM fundamentals, OOP mastery, Collections, exceptions, streams, and scalable architecture.", thumbnail: "/images/courses/java.png", category: "Programming", level: "Beginner to Advanced", moduleCount: 3, topicCount: 60, enrolledCount: 0, enrollmentStatus: null },
+  { id: "c", slug: "c", title: "C Programming & Systems Foundations", description: "Pointers, memory management, structs, file I/O, algorithms, and low-level problem solving.", thumbnail: "/images/courses/c.png", category: "Systems Programming", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+  { id: "cpp", slug: "cpp", title: "C++ STL & Modern Systems Track", description: "OOP in C++, templates, Standard Template Library, smart pointers, and competitive DSA.", thumbnail: "/images/courses/cpp.png", category: "Systems Programming", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+  { id: "nodejs", slug: "nodejs", title: "Node.js Backend Runtime Mastery", description: "Event loop, streams, file system, HTTP servers, authentication, and scalable backend services.", thumbnail: "/images/courses/node.png", category: "Backend Runtime", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+  { id: "expressjs", slug: "expressjs", title: "Express.js REST API Engineering", description: "Routing, middleware pipelines, validation, JWT cookies, error handling, and API security.", thumbnail: "/images/courses/express.png", category: "Backend Framework", level: "Beginner to Advanced", moduleCount: 3, topicCount: 18, enrolledCount: 0, enrollmentStatus: null },
+  { id: "mongodb", slug: "mongodb", title: "MongoDB NoSQL Database Design", description: "Document modeling, CRUD, indexing, aggregation pipelines, schemas, and query tuning.", thumbnail: "/images/courses/mongodb.png", category: "Databases", level: "Beginner to Advanced", moduleCount: 3, topicCount: 18, enrolledCount: 0, enrollmentStatus: null },
+  { id: "sql", slug: "sql", title: "SQL & Relational PostgreSQL Mastery", description: "Relational schema design, joins, subqueries, window functions, transactions, and indexes.", thumbnail: "/images/courses/sql.png", category: "Databases", level: "Beginner to Advanced", moduleCount: 3, topicCount: 18, enrolledCount: 0, enrollmentStatus: null },
+  { id: "ui-ux", slug: "ui-ux", title: "UI/UX Product Design Systems", description: "Visual hierarchy, typography, wireframing, Figma workflows, usability, and design tokens.", thumbnail: "/images/courses/ui.png", category: "Design", level: "Beginner to Advanced", moduleCount: 3, topicCount: 18, enrolledCount: 0, enrollmentStatus: null },
+  { id: "ai", slug: "ai", title: "AI & Prompt Engineering Foundations", description: "LLMs, prompt engineering, RAG workflows, AI API integration, and real-world automation.", thumbnail: "/images/courses/ai.png", category: "AI & Machine Learning", level: "Beginner to Advanced", moduleCount: 3, topicCount: 33, enrolledCount: 0, enrollmentStatus: null },
+];
 
 function readCachedCourses(): CourseItem[] {
   try {
@@ -126,7 +144,12 @@ export function CoursesCatalog({ limit }: { limit?: number }) {
     setError("");
     const res = await fetchJson<{ courses?: CourseItem[]; error?: string }>("/api/courses", undefined, 2);
     if (!res.ok || !res.data) {
-      if (!silent) setError(res.error || "Unable to load courses");
+      if (typeof window !== "undefined" && !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname)) {
+        setCourses(STATIC_COURSES_FALLBACK);
+        setError("");
+      } else if (!silent) {
+        setError(res.error || "Unable to load courses");
+      }
     } else {
       const list = res.data.courses || [];
       setCourses(list);
@@ -327,7 +350,7 @@ export function CoursesCatalog({ limit }: { limit?: number }) {
                     className="relative h-44 w-full bg-slate-900 overflow-hidden block border-b border-slate-100"
                   >
                     <img
-                      src={course.thumbnail}
+                      src={assetUrl(course.thumbnail)}
                       alt={course.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                     />

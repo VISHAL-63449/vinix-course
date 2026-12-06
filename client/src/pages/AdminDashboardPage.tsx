@@ -38,7 +38,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { fetchJson } from "@/lib/api";
+import { assetUrl, fetchJson } from "@/lib/api";
 
 type AdminTab =
   | "overview"
@@ -642,7 +642,7 @@ export default function AdminDashboardPage() {
           {/* VinixAdmin Logo */}
           <Link to="/" className="flex items-center gap-2.5 px-2 pt-1">
             <img
-              src="/images/vinix-logo.png"
+              src={assetUrl("/images/vinix-logo.png")}
               alt="VINIX"
               className="h-8 w-auto object-contain"
             />

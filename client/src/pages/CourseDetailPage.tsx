@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { assetUrl } from "@/lib/api";
 import {
   UpiCertificateClaimCard,
   type CertificatePaymentRecord,
@@ -331,7 +332,7 @@ export default function CourseDetailPage() {
               {course.thumbnail && (
                 <div className="w-full md:w-64 rounded-2xl p-1.5 bg-slate-50 border border-slate-200 shrink-0 shadow-md">
                   <img
-                    src={course.thumbnail}
+                    src={assetUrl(course.thumbnail)}
                     alt={course.title}
                     className="w-full h-36 object-cover rounded-xl"
                   />

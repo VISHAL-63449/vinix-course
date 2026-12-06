@@ -37,8 +37,14 @@ function slugify(input: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-const uploadDir = path.join(process.cwd(), "public", "uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir = process.env.VERCEL
+  ? "/tmp/vinix-uploads"
+  : path.join(process.cwd(), "public", "uploads");
+try {
+  fs.mkdirSync(uploadDir, { recursive: true });
+} catch {
+  // Ignore on read-only serverless filesystems
+}
 
 const ALLOWED_TYPES = new Set([
   "application/pdf",

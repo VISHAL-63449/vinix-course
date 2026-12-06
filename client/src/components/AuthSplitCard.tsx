@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { assetUrl } from "@/lib/api";
 
 interface AuthSplitCardProps {
   children: ReactNode;
@@ -21,7 +22,7 @@ export function AuthSplitCard({ children }: AuthSplitCardProps) {
 
           <div className="relative z-10 space-y-4">
             <img
-              src="/images/vinix-logo.png"
+              src={assetUrl("/images/vinix-logo.png")}
               alt="VINIX"
               className="h-16 sm:h-20 w-auto mx-auto object-contain drop-shadow-xs"
             />

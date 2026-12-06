@@ -5,6 +5,21 @@ export interface ApiResult<T = any> {
   error: string;
 }
 
+const API_BASE = ((import.meta as any).env?.VITE_API_BASE || "").replace(/\/+$/, "");
+
+export function apiUrl(url: string): string {
+  if (!API_BASE || !url.startsWith("/")) return url;
+  return `${API_BASE}${url}`;
+}
+
+export function assetUrl(src: string | null | undefined): string {
+  if (!src) return "";
+  if (/^https?:\/\//i.test(src) || src.startsWith("data:")) return src;
+  const base = ((import.meta as any).env?.BASE_URL || "/").replace(/\/+$/, "");
+  if (src.startsWith("/")) return base ? `${base}${src}` : src;
+  return base ? `${base}/${src}` : `/${src}`;
+}
+
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -21,7 +36,7 @@ export async function fetchJson<T = any>(
     const timer = window.setTimeout(() => controller.abort(), 12000);
 
     try {
-      const res = await fetch(url, {
+      const res = await fetch(apiUrl(url), {
         ...init,
         signal: init?.signal ?? controller.signal,
       });

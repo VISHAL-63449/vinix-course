@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { assetUrl } from "@/lib/api";
 
 export interface OfficialCertificateProps {
   certificateCode: string;
@@ -633,7 +634,7 @@ export function OfficialCertificate({
           {/* Top Row: VINIX Logo + Center Crest + MSME Logo */}
           <div className="vinix-cert-top-row">
             <div className="vinix-cert-logo-left">
-              <img src="/images/certificate/company-logo.png" alt="VINIX Logo" />
+              <img src={assetUrl("/images/certificate/company-logo.png")} alt="VINIX Logo" />
             </div>
 
             <div className="vinix-cert-brand-center">
@@ -655,7 +656,7 @@ export function OfficialCertificate({
             </div>
 
             <div className="vinix-cert-logo-right">
-              <img src="/images/certificate/msme.png?v=2" alt="MSME Logo" />
+              <img src={assetUrl("/images/certificate/msme.png?v=2")} alt="MSME Logo" />
             </div>
           </div>
 
@@ -824,7 +825,7 @@ export function OfficialCertificate({
                 </svg>
 
                 <img
-                  src="/images/certificate/certificate-stamp.jpeg"
+                  src={assetUrl("/images/certificate/certificate-stamp.jpeg")}
                   alt="Company Stamp"
                   className="vinix-stamp-img"
                 />
@@ -853,7 +854,7 @@ export function OfficialCertificate({
             {/* Right: Founder & CEO */}
             <div className="vinix-cert-wing right">
               <img
-                src="/images/certificate/founder-sign.png"
+                src={assetUrl("/images/certificate/founder-sign.png")}
                 alt="CEO Signature"
                 className="vinix-sig-img"
               />

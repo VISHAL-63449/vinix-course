@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { assetUrl } from "@/lib/api";
 import {
   Home,
   Info,
@@ -206,7 +207,7 @@ export function Navbar() {
           {/* Logo */}
           <Link to="/dashboard" className="flex items-center shrink-0">
             <img
-              src="/images/vinix-logo.png"
+              src={assetUrl("/images/vinix-logo.png")}
               alt="VINIX"
               className="h-9 w-auto object-contain hover:opacity-95 transition"
             />
@@ -390,7 +391,7 @@ export function Navbar() {
             <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-100 shrink-0 bg-white">
               <Link to="/dashboard" onClick={() => setOpen(false)} className="flex items-center shrink-0">
                 <img
-                  src="/images/vinix-logo.png"
+                  src={assetUrl("/images/vinix-logo.png")}
                   alt="VINIX"
                   className="h-9 w-auto object-contain"
                 />
@@ -544,7 +545,7 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         <Link to="/" className="flex items-center shrink-0">
           <img
-            src="/images/vinix-logo.png"
+            src={assetUrl("/images/vinix-logo.png")}
             alt="VINIX"
             className="h-9 w-auto object-contain hover:opacity-95 transition"
           />
@@ -678,7 +679,7 @@ export function Navbar() {
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100 shrink-0 bg-white">
             <Link to="/" onClick={() => setOpen(false)} className="flex items-center shrink-0">
               <img
-                src="/images/vinix-logo.png"
+                src={assetUrl("/images/vinix-logo.png")}
                 alt="VINIX"
                 className="h-9 w-auto object-contain"
               />

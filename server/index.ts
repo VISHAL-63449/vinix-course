@@ -23,7 +23,7 @@ process.on("uncaughtException", (err) => {
   console.error("Uncaught Exception:", err);
 });
 
-const app = express();
+export const app = express();
 const PORT = Number(process.env.API_PORT || process.env.PORT || 3000);
 
 // Lightweight gzip middleware for JSON & text payloads (>1KB) so bundles/APIs transfer 4x faster
@@ -83,21 +83,25 @@ if (fs.existsSync(distDir)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`VINIX Express API running on http://localhost:${PORT}`);
-  // Pre-warm all shared caches immediately on boot in staged sequence so DB pool stays fast
-  void (async () => {
-    await getAllCourseStructures().catch(() => {});
-    await Promise.all([
-      refreshCoursesCache(),
-      refreshAuthUsersCache(),
-      refreshTopicContentCache(),
-    ]).catch(() => {});
-    await refreshAdminOverviewCache().catch(() => {});
-  })();
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`VINIX Express API running on http://localhost:${PORT}`);
+    // Pre-warm all shared caches immediately on boot in staged sequence so DB pool stays fast
+    void (async () => {
+      await getAllCourseStructures().catch(() => {});
+      await Promise.all([
+        refreshCoursesCache(),
+        refreshAuthUsersCache(),
+        refreshTopicContentCache(),
+      ]).catch(() => {});
+      await refreshAdminOverviewCache().catch(() => {});
+    })();
 
-  // Keep remote Contabo PostgreSQL TCP socket warm
-  setInterval(() => {
-    prisma.$queryRaw`SELECT 1`.catch(() => {});
-  }, 30_000);
-});
+    // Keep remote Contabo PostgreSQL TCP socket warm
+    setInterval(() => {
+      prisma.$queryRaw`SELECT 1`.catch(() => {});
+    }, 30_000);
+  });
+}
+
+export default app;

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { assetUrl } from "@/lib/api";
 import {
   Code,
   Users,
@@ -356,7 +357,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden bg-white min-h-[calc(100vh-65px)] flex flex-col justify-center py-3 sm:py-5 lg:py-7 gap-4 sm:gap-6">
         {/* Desktop Background Image (Crisp Aspect) */}
         <img
-          src="/images/vinix-hero-bg.png"
+          src={assetUrl("/images/vinix-hero-bg.png")}
           alt=""
           aria-hidden="true"
           className="hidden lg:block pointer-events-none select-none absolute inset-0 w-full h-full object-cover object-center z-0"
@@ -628,7 +629,7 @@ export default function HomePage() {
 
                 <div className="relative z-10 px-2 sm:px-4">
                   <img
-                    src="/images/vinix-hero-students.png"
+                    src={assetUrl("/images/vinix-hero-students.png")}
                     alt="VINIX Technology students learning together"
                     className="w-full h-auto object-contain drop-shadow-xl"
                   />
@@ -761,21 +762,21 @@ export default function HomePage() {
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <div className="h-14 px-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center hover:border-slate-300 transition">
               <img
-                src="/images/partners/skyrovix.jpeg"
+                src={assetUrl("/images/partners/skyrovix.jpeg")}
                 alt="Skyrovix Partner"
                 className="h-10 w-auto object-contain"
               />
             </div>
             <div className="h-14 px-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center hover:border-slate-300 transition">
               <img
-                src="/images/partners/vinix.png"
+                src={assetUrl("/images/partners/vinix.png")}
                 alt="Vinix Partner"
                 className="h-9 w-auto object-contain"
               />
             </div>
             <div className="h-14 px-5 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center hover:border-slate-300 transition">
               <img
-                src="/images/partners/vr-partner.jpeg"
+                src={assetUrl("/images/partners/vr-partner.jpeg")}
                 alt="YR Novatech Partner"
                 className="h-11 w-auto object-contain"
               />

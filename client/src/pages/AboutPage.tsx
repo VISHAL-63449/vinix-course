@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { assetUrl } from "@/lib/api";
 import {
   ArrowRight,
   Award,
@@ -124,7 +125,7 @@ export default function AboutPage() {
             <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50/80 to-white border border-amber-200/90 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-2xs">
               <div className="flex items-center gap-3">
                 <img
-                  src="/images/msme-logo.png?v=2"
+                  src={assetUrl("/images/msme-logo.png?v=2")}
                   alt="MSME Registered Organization"
                   className="w-12 h-12 object-contain rounded-xl bg-white p-1 border border-amber-200 shrink-0"
                 />

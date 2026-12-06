@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { assetUrl } from "@/lib/api";
 import {
   Rocket,
   Award,
@@ -30,7 +31,7 @@ export function Footer() {
           <div className="col-span-2 lg:col-span-4 space-y-4 sm:space-y-5">
             <Link to="/" className="inline-block">
               <img
-                src="/images/vinix-logo.png"
+                src={assetUrl("/images/vinix-logo.png")}
                 alt="VINIX Technology"
                 className="h-9 w-auto object-contain"
               />
@@ -193,7 +194,7 @@ export function Footer() {
 
             <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 shadow-xs flex items-center gap-3">
               <img
-                src="/images/msme-logo.png?v=2"
+                src={assetUrl("/images/msme-logo.png?v=2")}
                 alt="MSME Registered"
                 className="w-12 h-12 object-contain rounded bg-white p-0.5 shrink-0"
               />

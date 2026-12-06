@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { fetchJson } from "@/lib/api";
+import { assetUrl, fetchJson } from "@/lib/api";
 import { UpiCertificateClaimCard } from "@/components/UpiCertificateClaimCard";
 import {
   ArrowRight,
@@ -1630,7 +1630,7 @@ export default function StudentDashboardPage() {
                     </span>
                   </div>
                   <img
-                    src="/images/vinix-logo.png"
+                    src={assetUrl("/images/vinix-logo.png")}
                     alt="VINIX"
                     className="h-7 w-auto brightness-0 invert opacity-90"
                   />
