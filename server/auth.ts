@@ -50,23 +50,35 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
-export async function setSessionCookie(res: Response, payload: SessionPayload) {
+export async function setSessionCookie(res: Response, payload: SessionPayload): Promise<string> {
   const token = await createSessionToken(payload);
+  const crossOriginHttps = process.env.COOKIE_SECURE === "true" || Boolean(process.env.VERCEL);
   res.cookie(COOKIE_NAME, token, {
     httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.COOKIE_SECURE === "true",
+    sameSite: crossOriginHttps ? "none" : "lax",
+    secure: crossOriginHttps,
     path: "/",
     maxAge: 1000 * 60 * 60 * 24 * 7,
   });
+  return token;
 }
 
 export function clearSessionCookie(res: Response) {
-  res.clearCookie(COOKIE_NAME, { path: "/" });
+  const crossOriginHttps = process.env.COOKIE_SECURE === "true" || Boolean(process.env.VERCEL);
+  res.clearCookie(COOKIE_NAME, {
+    path: "/",
+    sameSite: crossOriginHttps ? "none" : "lax",
+    secure: crossOriginHttps,
+  });
 }
 
 export async function getSessionUser(req: Request) {
-  const token = req.cookies?.[COOKIE_NAME];
+  const authHeader = req.headers.authorization;
+  const bearerToken =
+    typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+      ? authHeader.slice(7).trim()
+      : "";
+  const token = req.cookies?.[COOKIE_NAME] || bearerToken;
   if (!token) return null;
   const payload = await verifySessionToken(token);
   if (!payload) return null;

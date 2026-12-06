@@ -294,7 +294,7 @@ publicStudentRouter.post("/auth/register", async (req, res) => {
       ...user,
       passwordHash,
     });
-    await setSessionCookie(res, {
+    const token = await setSessionCookie(res, {
       userId: user.id,
       email: user.email,
       name: user.name,
@@ -303,7 +303,7 @@ publicStudentRouter.post("/auth/register", async (req, res) => {
     });
     adminCacheInvalidator?.();
     void buildAndCacheUserDashboard({ ...user, role: "STUDENT" }).catch(() => {});
-    return res.status(201).json({ user });
+    return res.status(201).json({ user, token });
   } catch (err) {
     return sendApiError(res, err);
   }
@@ -348,7 +348,7 @@ publicStudentRouter.post("/auth/login", async (req, res) => {
       mobileNumber: user.mobileNumber ?? null,
       role: role as "ADMIN" | "STUDENT",
     };
-    await setSessionCookie(res, {
+    const token = await setSessionCookie(res, {
       userId: user.id,
       email: user.email,
       name: user.name,
@@ -358,7 +358,7 @@ publicStudentRouter.post("/auth/login", async (req, res) => {
     if (role === "STUDENT") {
       void buildAndCacheUserDashboard(sessionUser).catch(() => {});
     }
-    return res.json({ user: sessionUser });
+    return res.json({ user: sessionUser, token });
   } catch (err) {
     return sendApiError(res, err);
   }

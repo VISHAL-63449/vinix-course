@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { assetUrl } from "@/lib/api";
+import { assetUrl, setAuthToken } from "@/lib/api";
 import {
   Home,
   Info,
@@ -95,7 +95,8 @@ export function Navbar() {
   }, [user, pathname, search]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setAuthToken(null);
     setUser(null);
     setProfileMenuOpen(false);
     try {

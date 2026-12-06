@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { assetUrl, fetchJson } from "@/lib/api";
+import { assetUrl, fetchJson, setAuthToken } from "@/lib/api";
 import { UpiCertificateClaimCard } from "@/components/UpiCertificateClaimCard";
 import {
   ArrowRight,
@@ -146,7 +146,8 @@ export default function StudentDashboardPage() {
   }, [activeCourse, activeProg]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+    setAuthToken(null);
     try {
       sessionStorage.removeItem("vinix_auth_user");
       sessionStorage.removeItem("vinix_auth_checked_at");

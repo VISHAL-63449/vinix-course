@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { AuthSplitCard } from "@/components/AuthSplitCard";
-import { fetchJson } from "@/lib/api";
+import { fetchJson, getApiBase, setApiBase, setAuthToken } from "@/lib/api";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -11,15 +11,18 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showForgotHint, setShowForgotHint] = useState(false);
   const [error, setError] = useState("");
+  const [needsBackendUrl, setNeedsBackendUrl] = useState(false);
+  const [backendUrlInput, setBackendUrlInput] = useState(() => getApiBase());
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setNeedsBackendUrl(false);
     setLoading(true);
     try {
-      const res = await fetchJson<{ user?: any; error?: string }>(
+      const res = await fetchJson<{ user?: any; token?: string; error?: string }>(
         "/api/auth/login",
         {
           method: "POST",
@@ -29,10 +32,16 @@ export default function LoginPage() {
         2
       );
       if (!res.ok || !res.data) {
+        if (res.status === 405 || res.status === 0) {
+          setNeedsBackendUrl(true);
+        }
         setError(res.error || "Login failed");
         return;
       }
       const data = res.data;
+      if (data.token) {
+        setAuthToken(data.token, rememberMe);
+      }
       if (data.user) {
         sessionStorage.setItem("vinix_auth_user", JSON.stringify(data.user));
         sessionStorage.setItem("vinix_auth_checked_at", String(Date.now()));
@@ -62,8 +71,35 @@ export default function LoginPage() {
       </div>
 
       {error && (
-        <div className="mt-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium">
-          {error}
+        <div className="mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-medium space-y-2.5">
+          <p>{error}</p>
+          {needsBackendUrl && (
+            <div className="pt-2 border-t border-rose-200/80 space-y-2">
+              <p className="text-[11px] font-bold text-slate-700">
+                Connect HTTPS VPS / Vercel Backend URL:
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={backendUrlInput}
+                  onChange={(e) => setBackendUrlInput(e.target.value)}
+                  placeholder="https://vinix-api.yourdomain.com"
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-white border border-rose-200 text-xs text-slate-900 outline-none focus:border-red-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApiBase(backendUrlInput);
+                    setError("");
+                    setNeedsBackendUrl(false);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                >
+                  Connect
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
