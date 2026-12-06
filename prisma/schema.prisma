@@ -1,0 +1,429 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  mobileNumber String?
+  passwordHash String
+  role         String   @default("STUDENT") // STUDENT | ADMIN
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrollments  Enrollment[]
+  quizAttempts QuizAttempt[]
+  examAttempts ExamAttempt[]
+  submissions  StudentSubmission[]
+  progress     Progress[]
+  certificates        Certificate[]
+  certificatePayments CertificatePayment[]
+  aiContents          AIContent[]
+
+  @@index([role])
+}
+
+model Course {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String   @unique
+  description  String
+  thumbnail    String?
+  category     String   @default("Programming")
+  level        String   @default("Beginner to Advanced")
+  isPublished  Boolean  @default(true)
+  orderIndex   Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  modules       Module[]
+  enrollments   Enrollment[]
+  questionBanks QuestionBank[]
+  questions     Question[]
+  finalExam     FinalExam?
+  examAttempts  ExamAttempt[]
+  progress      Progress[]
+  certificates        Certificate[]
+  certificatePayments CertificatePayment[]
+  aiContents          AIContent[]
+
+  @@index([isPublished, orderIndex])
+}
+
+model Enrollment {
+  id           String    @id @default(cuid())
+  userId       String
+  courseId     String
+  status       String    @default("ACTIVE") // ACTIVE | COMPLETED
+  lastModuleId String?
+  lastTopicId  String?
+  enrolledAt   DateTime  @default(now())
+  completedAt  DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId])
+  @@index([courseId])
+}
+
+model Module {
+  id          String   @id @default(cuid())
+  courseId    String
+  title       String
+  description String
+  orderIndex  Int
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course        Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topics        Topic[]
+  moduleExam    ModuleExam?
+  questionBanks QuestionBank[]
+  questions     Question[]
+  progress      Progress[]
+  aiContents    AIContent[]
+
+  @@unique([courseId, orderIndex])
+  @@index([courseId, isPublished])
+}
+
+model Topic {
+  id          String   @id @default(cuid())
+  moduleId    String
+  title       String
+  slug        String
+  orderIndex  Int
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  module            Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  lesson            Lesson?
+  videos            Video[]
+  learningMaterials LearningMaterial[]
+  topicQuiz         TopicQuiz?
+  assignments       Assignment[]
+  questionBanks     QuestionBank[]
+  questions         Question[]
+  quizAttempts      QuizAttempt[]
+  progress          Progress[]
+  aiContents        AIContent[]
+
+  @@unique([moduleId, orderIndex])
+  @@index([moduleId, isPublished])
+}
+
+model Lesson {
+  id                String   @id @default(cuid())
+  topicId           String   @unique
+  introduction      String
+  objectives        String   // JSON array of strings
+  explanation       String
+  importantConcepts String   // JSON array of strings
+  examples          String
+  practicalDemo     String
+  codeExamples      String
+  realWorldUseCases String
+  summary           String
+  practicalExercise String
+  updatedAt         DateTime @updatedAt
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+}
+
+model Video {
+  id          String   @id @default(cuid())
+  topicId     String
+  title       String
+  description String
+  url         String
+  durationSec Int      @default(600)
+  isUploaded  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId])
+}
+
+model LearningMaterial {
+  id              String   @id @default(cuid())
+  topicId         String
+  title           String
+  type            String   @default("PDF") // PDF | SLIDES | RESOURCE
+  fileUrl         String?
+  contentMarkdown String?
+  createdAt       DateTime @default(now())
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId])
+}
+
+model TopicQuiz {
+  id             String   @id @default(cuid())
+  topicId        String   @unique
+  title          String
+  totalQuestions Int      @default(5)
+  passingScore   Int      @default(4)
+  isPublished    Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  topic    Topic         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  attempts QuizAttempt[]
+}
+
+model QuestionBank {
+  id         String   @id @default(cuid())
+  courseId   String
+  moduleId   String?
+  topicId    String?
+  title      String
+  scope      String   @default("MODULE") // TOPIC | MODULE | FINAL
+  status     String   @default("APPROVED") // APPROVED | PENDING
+  createdAt  DateTime @default(now())
+
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module    Module?    @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  topic     Topic?     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  questions Question[]
+
+  @@index([courseId, moduleId, topicId])
+}
+
+model Question {
+  id           String   @id @default(cuid())
+  bankId       String?
+  courseId     String
+  moduleId     String?
+  topicId      String?
+  scope        String   @default("MODULE") // TOPIC_QUIZ | MODULE_EXAM | FINAL_EXAM
+  difficulty   String   @default("BASIC") // BASIC | CONCEPTUAL | PRACTICAL | SCENARIO
+  prompt       String
+  optionsJson  String   // JSON array of 4 strings
+  correctIndex Int      // 0..3
+  explanation  String
+  status       String   @default("APPROVED") // APPROVED | PENDING | REJECTED
+  source       String   @default("MANUAL") // MANUAL | AI
+  createdAt    DateTime @default(now())
+
+  bank   QuestionBank? @relation(fields: [bankId], references: [id], onDelete: SetNull)
+  course Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module Module?       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  topic  Topic?        @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, scope, status])
+  @@index([moduleId, scope, status, difficulty])
+  @@index([topicId, scope, status])
+}
+
+model QuizAttempt {
+  id              String    @id @default(cuid())
+  userId          String
+  topicQuizId     String
+  topicId         String
+  questionIdsJson String    // JSON array of question IDs in randomized order
+  optionOrderJson String    // JSON map of questionId -> [origIdx0, origIdx1, origIdx2, origIdx3]
+  answersJson     String?   // JSON map of questionId -> selectedDisplayedIndex
+  score           Int       @default(0)
+  total           Int       @default(5)
+  passed          Boolean   @default(false)
+  startedAt       DateTime  @default(now())
+  submittedAt     DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicQuiz TopicQuiz @relation(fields: [topicQuizId], references: [id], onDelete: Cascade)
+  topic     Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([userId, topicId])
+}
+
+model ModuleExam {
+  id              String   @id @default(cuid())
+  moduleId        String   @unique
+  title           String
+  totalQuestions  Int      @default(50)
+  passingScore    Int      @default(40)
+  durationMinutes Int      @default(60)
+  maxRetakes      Int      @default(5)
+  isPublished     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  module   Module        @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  attempts ExamAttempt[]
+}
+
+model FinalExam {
+  id              String   @id @default(cuid())
+  courseId        String   @unique
+  title           String
+  totalQuestions  Int      @default(100)
+  passingScore    Int      @default(80)
+  durationMinutes Int      @default(120)
+  maxRetakes      Int      @default(3)
+  isPublished     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  course   Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  attempts ExamAttempt[]
+}
+
+model ExamAttempt {
+  id                 String    @id @default(cuid())
+  userId             String
+  courseId           String
+  examType           String    // MODULE | FINAL
+  moduleExamId       String?
+  finalExamId        String?
+  questionIdsJson    String    // JSON array of question IDs
+  optionOrderJson    String    // JSON map of questionId -> [0..3] permutation
+  answersJson        String    @default("{}") // JSON map of questionId -> selectedDisplayedIndex
+  score              Int       @default(0)
+  total              Int       @default(50)
+  passed             Boolean   @default(false)
+  topicBreakdownJson String?   // JSON summary by topic
+  status             String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | EXPIRED
+  startedAt          DateTime  @default(now())
+  expiresAt          DateTime
+  savedAt            DateTime  @default(now())
+  submittedAt        DateTime?
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  moduleExam ModuleExam? @relation(fields: [moduleExamId], references: [id], onDelete: Cascade)
+  finalExam  FinalExam?  @relation(fields: [finalExamId], references: [id], onDelete: Cascade)
+
+  @@index([userId, courseId, examType])
+  @@index([userId, moduleExamId])
+  @@index([userId, finalExamId])
+}
+
+model Assignment {
+  id           String   @id @default(cuid())
+  topicId      String
+  title        String
+  instructions String
+  starterCode  String?
+  createdAt    DateTime @default(now())
+
+  topic       Topic               @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  submissions StudentSubmission[]
+
+  @@index([topicId])
+}
+
+model StudentSubmission {
+  id           String   @id @default(cuid())
+  assignmentId String
+  userId       String
+  content      String
+  code         String?
+  status       String   @default("SUBMITTED") // SUBMITTED | REVIEWED
+  feedback     String?
+  submittedAt  DateTime @default(now())
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, assignmentId])
+}
+
+model Progress {
+  id                 String   @id @default(cuid())
+  userId             String
+  courseId           String
+  moduleId           String
+  topicId            String
+  videoProgressSec   Int      @default(0)
+  videoCompleted     Boolean  @default(false)
+  lessonCompleted    Boolean  @default(false)
+  practicalCompleted Boolean  @default(false)
+  quizPassed         Boolean  @default(false)
+  topicCompleted     Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  topic  Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, topicId])
+  @@index([userId, courseId])
+  @@index([userId, moduleId])
+}
+
+model Certificate {
+  id              String   @id @default(cuid())
+  certificateCode String   @unique
+  userId          String
+  courseId        String
+  studentName     String
+  courseName      String
+  score           Int
+  total           Int
+  issuedAt        DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([certificateCode])
+}
+
+model CertificatePayment {
+  id           String    @id @default(cuid())
+  userId       String
+  courseId     String
+  upiId        String    @default("vr271028-1@okhdfcbank")
+  amountInr    Int       @default(0)
+  utrNumber    String
+  payerName    String?
+  status       String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  adminNote    String?
+  submittedAt  DateTime  @default(now())
+  verifiedAt   DateTime?
+  verifiedById String?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([status, submittedAt])
+}
+
+model AIContent {
+  id          String    @id @default(cuid())
+  courseId    String
+  moduleId    String?
+  topicId     String?
+  difficulty  String    @default("Beginner")
+  contentType String    @default("FULL_TOPIC_PACKAGE")
+  payloadJson String
+  status      String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdById String
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+
+  course    Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  module    Module? @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  topic     Topic?  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  createdBy User    @relation(fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([status, courseId])
+}
+
+model AdminSettings {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  valueJson String
+  updatedAt DateTime @updatedAt
+}
