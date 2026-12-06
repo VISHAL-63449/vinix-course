@@ -10,7 +10,6 @@ import { issueCertificateForCourse } from "../../src/lib/exam-grading";
 import { generateAICourseContent, type GeneratedTopicPackage } from "../../src/lib/ai-generator";
 import { requireAdmin, sendApiError } from "../auth";
 import {
-  getCertificatePaymentSettings,
   invalidateCoursesCache,
   invalidateUserCaches,
   registerAdminCacheInvalidator,
@@ -79,8 +78,7 @@ export async function refreshAdminOverviewCache(): Promise<any> {
     try {
       const [
         structuresMap,
-        modQGroups,
-        courseQGroups,
+        approvedQGroups,
         enrollGroups,
         students,
         enrollments,
@@ -90,18 +88,12 @@ export async function refreshAdminOverviewCache(): Promise<any> {
         recentExamAttempts,
         recentQuizAttempts,
         certificatePayments,
-        upiConfig,
         settings,
       ] = await withDbRetry(() =>
         Promise.all([
           getAllCourseStructures(),
           prisma.question.groupBy({
-            by: ["moduleId"],
-            where: { scope: "MODULE_EXAM", status: "APPROVED", moduleId: { not: null } },
-            _count: true,
-          }),
-          prisma.question.groupBy({
-            by: ["courseId"],
+            by: ["courseId", "moduleId", "scope"],
             where: { status: "APPROVED" },
             _count: true,
           }),
@@ -212,15 +204,43 @@ export async function refreshAdminOverviewCache(): Promise<any> {
               course: { select: { id: true, slug: true, title: true } },
             },
           }),
-          getCertificatePaymentSettings(),
           prisma.adminSettings.findMany(),
         ])
       );
 
+      const settingsMap = new Map(settings.map((s) => [s.key, s.valueJson]));
+      let upiId = "vr271028-1@okhdfcbank";
+      const rawUpi = settingsMap.get("certificate_upi_id");
+      if (rawUpi) {
+        try {
+          const parsed = JSON.parse(rawUpi);
+          if (typeof parsed === "string" && parsed.trim()) upiId = parsed.trim();
+        } catch {
+          if (rawUpi.trim()) upiId = rawUpi.trim();
+        }
+      }
+      let amountInr = 0;
+      const rawFee = settingsMap.get("certificate_fee_inr");
+      if (rawFee) {
+        try {
+          const n = Number(JSON.parse(rawFee));
+          if (Number.isFinite(n) && n >= 0) amountInr = Math.round(n);
+        } catch {
+          // Keep 0 default
+        }
+      }
+      const upiConfig = { upiId, amountInr };
+
       const pendingPaymentsCount = certificatePayments.filter((p) => p.status === "PENDING").length;
 
-      const modQMap = new Map(modQGroups.map((g) => [g.moduleId as string, g._count]));
-      const courseQMap = new Map(courseQGroups.map((g) => [g.courseId, g._count]));
+      const modQMap = new Map<string, number>();
+      const courseQMap = new Map<string, number>();
+      for (const g of approvedQGroups) {
+        courseQMap.set(g.courseId, (courseQMap.get(g.courseId) || 0) + g._count);
+        if (g.scope === "MODULE_EXAM" && g.moduleId) {
+          modQMap.set(g.moduleId, (modQMap.get(g.moduleId) || 0) + g._count);
+        }
+      }
       const enrollMap = new Map(enrollGroups.map((g) => [g.courseId, g._count]));
 
       const courses = Array.from(structuresMap.values())
@@ -282,16 +302,16 @@ export async function refreshAdminOverviewCache(): Promise<any> {
 
 adminRouter.get("/overview", async (req, res) => {
   try {
-    await requireAdmin(req);
+    const adminUser = await requireAdmin(req);
     const now = Date.now();
     if (adminOverviewCache) {
       if (now - adminOverviewCache.at > 60_000) {
         void refreshAdminOverviewCache().catch(() => {});
       }
-      return res.json(adminOverviewCache.payload);
+      return res.json({ ...adminOverviewCache.payload, adminUser });
     }
     const payload = await refreshAdminOverviewCache();
-    return res.json(payload);
+    return res.json({ ...payload, adminUser });
   } catch (err) {
     sendApiError(res, err);
   }

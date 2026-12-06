@@ -138,13 +138,7 @@ export default function AdminDashboardPage() {
     if (silent) setRefreshing(true);
     else setLoading(true);
     try {
-      const [meRes, ovRes] = await Promise.all([
-        fetchJson<{ user?: any }>("/api/auth/me", undefined, 1),
-        fetchJson<any>("/api/admin/overview", undefined, 2),
-      ]);
-      if (meRes.ok && meRes.data?.user) {
-        setAdminUser(meRes.data.user);
-      }
+      const ovRes = await fetchJson<any>("/api/admin/overview", undefined, 2);
       if (ovRes.status === 401 || ovRes.status === 403) {
         navigate("/login");
         return;
@@ -154,7 +148,11 @@ export default function AdminDashboardPage() {
         return;
       }
       const json = ovRes.data;
+      if (json.adminUser) {
+        setAdminUser(json.adminUser);
+      }
       setData(json);
+      setError("");
       try {
         sessionStorage.setItem("vinix_admin_overview_v1", JSON.stringify(json));
       } catch {
@@ -193,8 +191,13 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     const hasCached = Boolean(data);
     void loadOverview(hasCached);
-    void loadQuestions();
   }, []);
+
+  useEffect(() => {
+    if (tab === "questions" && questions.length === 0) {
+      void loadQuestions();
+    }
+  }, [tab]);
 
   function notify(msg: string, isErr = false) {
     if (isErr) {
@@ -565,7 +568,7 @@ export default function AdminDashboardPage() {
     URL.revokeObjectURL(url);
   }
 
-  if (loading || !data) {
+  if (loading && !data) {
     return (
       <div className="min-h-screen bg-slate-50 flex">
         <div className="hidden lg:block w-64 bg-white border-r border-slate-200 p-5 space-y-4">
@@ -580,6 +583,34 @@ export default function AdminDashboardPage() {
             ))}
           </div>
           <div className="h-72 rounded-3xl bg-white border border-slate-200 animate-pulse" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-rose-200 p-7 text-center space-y-4 shadow-sm">
+          <p className="text-base font-black text-slate-900">Unable to Load Admin Dashboard</p>
+          <p className="text-xs sm:text-sm text-rose-700 font-medium">
+            {error || "The admin overview request did not complete. Please retry."}
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => void loadOverview(false)}
+              className="px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold cursor-pointer transition"
+            >
+              Retry Now
+            </button>
+            <Link
+              to="/login"
+              className="px-5 py-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition"
+            >
+              Back to Login
+            </Link>
+          </div>
         </div>
       </div>
     );

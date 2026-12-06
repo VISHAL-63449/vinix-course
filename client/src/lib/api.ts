@@ -90,7 +90,7 @@ export async function fetchJson<T = any>(
 
   while (true) {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 12000);
+    const timer = window.setTimeout(() => controller.abort(), 20000);
 
     try {
       const token = getAuthToken();
